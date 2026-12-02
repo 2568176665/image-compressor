@@ -102,7 +102,7 @@ def test_resolve_max_workers_clamps_to_limit() -> None:
 def test_collect_image_files_includes_avif_and_is_case_insensitive(tmp_path: Path) -> None:
     folder = tmp_path / "input"
     folder.mkdir()
-    for name in ("b.PNG", "a.jpg", "d.jpeg", "c.avif", "a.jpg", "ignore.txt"):
+    for name in ("b.PNG", "a.jpg", "d.jpeg", "c.avif", "e.jfif", "a.jpg", "ignore.txt"):
         (folder / name).write_bytes(b"x")
 
     result = collect_image_files(str(folder))
@@ -112,6 +112,7 @@ def test_collect_image_files_includes_avif_and_is_case_insensitive(tmp_path: Pat
         str(folder / "b.PNG"),
         str(folder / "c.avif"),
         str(folder / "d.jpeg"),
+        str(folder / "e.jfif"),
     ]
 
 
@@ -132,6 +133,22 @@ def test_expand_input_paths_expands_folders_and_dedupes(tmp_path: Path) -> None:
 
     assert files == [str(folder / "a.jpg"), str(folder / "b.PNG"), str(single)]
     assert invalid == [str(missing), str(note)]
+
+
+def test_jfif_input_can_be_selected_and_compressed(tmp_path: Path) -> None:
+    source = tmp_path / "source.JFIF"
+    Image.new("RGB", (16, 16), (40, 120, 220)).save(source, format="JPEG")
+
+    files, invalid = expand_input_paths([str(source), str(tmp_path)])
+    assert files == [str(source)]
+    assert invalid == []
+
+    result = _service([]).compress_file(
+        CompressionRequest(str(source), str(tmp_path / "out"), 20_000, "jpg", None)
+    )
+    assert result.status == "completed"
+    assert result.output_file is not None
+    assert Path(result.output_file).is_file()
 
 
 def test_expand_input_paths_treats_file_dialog_quotes_as_path(tmp_path: Path) -> None:

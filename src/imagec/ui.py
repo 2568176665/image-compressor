@@ -34,7 +34,7 @@ except Exception:  # pragma: no cover - 依赖缺失时走降级分支
 
 DND_SUPPORTED = TkinterDnD is not None and DND_FILES is not None
 FILE_DIALOG_TYPES = [
-    ("图片文件", "*.jpg *.jpeg *.png *.webp *.avif"),
+    ("图片文件", "*.jpg *.jpeg *.jfif *.png *.webp *.avif"),
     ("所有文件", "*.*"),
 ]
 

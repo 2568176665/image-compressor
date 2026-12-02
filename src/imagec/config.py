@@ -41,7 +41,7 @@ DEFAULT_CONFIG: dict[str, object] = {
     "overwrite": False,
     "allow_downscale": False,
 }
-IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".webp", ".avif"}
+IMAGE_SUFFIXES = {".jpg", ".jpeg", ".jfif", ".png", ".webp", ".avif"}
 
 
 @dataclass(slots=True)
