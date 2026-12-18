@@ -55,14 +55,6 @@ func prepare(root, dir string) error {
 	if err := os.CopyFS(filepath.Join(dir, "licenses"), os.DirFS(filepath.Join(root, "licenses"))); err != nil {
 		return err
 	}
-	const notice = "THIRD_PARTY_NOTICES.md"
-	b, err := os.ReadFile(filepath.Join(root, notice))
-	if err != nil {
-		return err
-	}
-	if err = os.WriteFile(filepath.Join(dir, notice), b, 0644); err != nil {
-		return err
-	}
 	return (engine.Tools{Root: dir}).Check(context.Background())
 }
 
@@ -101,10 +93,10 @@ func build() error {
 	}
 	dst := filepath.Join(root, "dist", "image_compressor")
 	if _, e := os.Stat(dst); e == nil {
-		for _, sub := range []string{engine.CodecDir, engine.ImageDir, "licenses", "THIRD_PARTY_NOTICES.md", name} {
+		for _, sub := range []string{engine.CodecDir, engine.ImageDir, "licenses", name} {
 			src := filepath.Join(stage, sub)
 			target := filepath.Join(dst, sub)
-			if sub == name || sub == "THIRD_PARTY_NOTICES.md" {
+			if sub == name {
 				if err = os.Rename(src, target); err != nil {
 					return err
 				}

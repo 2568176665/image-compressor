@@ -6,7 +6,7 @@
 
 在开发电脑上双击根目录的 **启动图片压缩.cmd**。第一次会调用本机 Go 工具链准备程序。之后也可以直接双击 `dist\image_compressor\image_compressor.exe`。
 
-复制到另一台电脑时，带上整个 `dist\image_compressor` 文件夹。保留其中的 `codecs`、`tools` 与许可文件，目标电脑无需安装开发工具。分发前请核对 [第三方许可](THIRD_PARTY_NOTICES.md)。
+复制到另一台电脑时，带上整个 `dist\image_compressor` 文件夹。保留其中的 `codecs`、`tools` 与许可文件，目标电脑无需安装开发工具。
 
 ## 压缩网站图片
 
@@ -20,7 +20,7 @@
 
 支持 JPEG（含 JFIF、JPE）、PNG、APNG、WebP、AVIF、GIF、BMP、DIB、TIFF、HEIC、HEIF、ICO、JXL、TGA 和带合成预览的 PSD。动画和多页文件只导出一张静态图，ICO 选择最大图标。个别特殊编码、损坏文件及超出资源限制的图片可能无法读取。
 
-程序退出时保存设置，不保存输入列表。配置和日志优先保存在程序目录，不可写时使用 `%LOCALAPPDATA%\ImageC`。
+程序退出时保存设置，不保存输入列表。程序目录不可写或无法替换旧配置时，设置保存到 `%LOCALAPPDATA%\ImageC`，下次启动优先读取该位置。系统临时目录不可用时，压缩任务改用 `%LOCALAPPDATA%\ImageC\Temp`，结束后清理任务文件。
 
 ## 开发
 
