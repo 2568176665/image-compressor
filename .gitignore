@@ -1,27 +1,8 @@
-# Python
-/.venv/
-/__pycache__/
-*.py[cod]
-
-# Build outputs
-/build/
 /dist/
-/nuitka-dist/
-/nuitka-crash-report.xml
-/image_compressor.spec
-
-# Runtime files
+*.syso
 /input/
 /output/
-/compression.log
+compression.log*
 config.json
-
-# Test / tooling caches
-/.pytest_cache/
-/.ruff_cache/
-/.mypy_cache/
 /.codegraph/
-.python-version
-
-# Bundled codec staging files
 /src/third_party/codecs/_downloads/

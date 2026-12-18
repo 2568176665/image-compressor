@@ -1,4 +1,4 @@
-# 第三方编码器声明
+# 第三方组件声明
 
 Windows x64 发布包内置以下命令行编码器。许可证文件和运行时 DLL 位于 `src/third_party/codecs/windows-x64/`，构建时会一并复制到发布包。
 
@@ -14,7 +14,7 @@ Windows x64 发布包内置以下命令行编码器。许可证文件和运行�
 
 `cjpegli` 保持在 libjxl v0.11.2：libjxl v0.12.0 已将 jpegli 代码移出并交由 [google/jpegli](https://github.com/google/jpegli) 维护，而该仓库目前未发布 Windows 二进制。待其提供构建产物后再随包升级。
 
-`manifest.json` 记录最终随包文件的 SHA-256。`build.py` 和程序启动检查都会验证清单；文件缺失、被替换或版本资源损坏时不会继续构建/压缩。
+`manifest.json` 记录最终随包文件的 SHA-256。`tools/build` 和程序启动检查都会验证清单；文件缺失、被替换或版本资源损坏时不会继续构建/压缩。
 
 归档来源及下载校验值：
 
@@ -25,3 +25,9 @@ Windows x64 发布包内置以下命令行编码器。许可证文件和运行�
 - pngquant 3.0.3：MSYS2 UCRT64 包 [`mingw-w64-ucrt-x86_64-pngquant-3.0.3-1`](https://packages.msys2.org/packages/mingw-w64-ucrt-x86_64-pngquant)，归档 SHA-256 `084352e218625fbc46c3bc7bd4a0e0dfb266ad305fbce86ddc46e15a735ebaf0`
 
 pngquant 的 GPL/商业授权是发布前的硬性合规项。如果项目无法接受 GPL，应替换为单独取得商业许可的 pngquant 构建，并同步更新 manifest、本声明以及对应许可证文件。
+
+## 解码及桌面运行库
+
+[ImageMagick 7.1.2-38 Q8 x64 便携包](https://download.imagemagick.org/archive/binaries/ImageMagick-7.1.2-38-portable-Q8-x64.7z) 的 SHA-256 为 `9772e5109752162a1df95de810c6900acb300071f87ba9acc39062d069829767`。使用原版 magick.exe、LICENSE.txt 和 NOTICE.txt，随包提供限制可用格式与资源用量的 policy.xml。发布目录为 `tools/windows-x64/imagemagick/`。分发前应核对 NOTICE.txt 所列解码库、libheif 及 HEVC 相关许可与分发条件。
+
+Go、Walk、lxn/win、golang.org/x/sys 和 govaluate 的许可文本位于 `licenses/`。模块版本由 go.mod 和 go.sum 固定。
