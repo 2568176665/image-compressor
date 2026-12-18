@@ -90,12 +90,12 @@ func (t Tools) Check(ctx context.Context) error {
 	return nil
 }
 
-type capped struct{ bytes.Buffer }
+type capped struct{ buf bytes.Buffer }
 
 func (b *capped) Write(p []byte) (int, error) {
 	n := len(p)
-	if left := 8192 - b.Len(); left > 0 {
-		b.Buffer.Write(p[:min(left, n)])
+	if left := 8192 - b.buf.Len(); left > 0 {
+		b.buf.Write(p[:min(left, n)])
 	}
 	return n, nil
 }
@@ -123,7 +123,7 @@ func (t Tools) run(ctx context.Context, dir, tool string, args ...string) (strin
 	cmd.Stderr = &out
 	cmd.Stdout = &out
 	err := cmd.Run()
-	s := strings.TrimSpace(out.String())
+	s := strings.TrimSpace(out.buf.String())
 	if ctx.Err() != nil {
 		return "", ctx.Err()
 	}

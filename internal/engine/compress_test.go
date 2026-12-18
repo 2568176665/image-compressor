@@ -39,7 +39,9 @@ func TestReference(t *testing.T) {
 				if r.Err != nil || r.Size > 102400 || r.Width != w || r.Height != h {
 					t.Errorf("%+v", r)
 				}
-				t.Logf("bytes %d, original %d", r.Size, sizes[i])
+				if r.Size*100 > sizes[i]*105 {
+					t.Errorf("bytes %d, original %d", r.Size, sizes[i])
+				}
 			})
 		}
 	}
@@ -154,5 +156,95 @@ func TestConfigAndResize(t *testing.T) {
 	}
 	if _, err := verify(filepath.Join(tools(t).Root, CodecDir), strings.Repeat("0", 64)); err == nil {
 		t.Fatal("digest")
+	}
+}
+func TestInputs(t *testing.T) {
+	files, _ := filepath.Glob("testdata/sample.*")
+	motion, _ := filepath.Glob("testdata/motion.*")
+	files = append(files, motion...)
+	files = append(files, "../../assets/app.ico")
+	if heic := os.Getenv("IMAGEC_TEST_HEIC"); heic != "" {
+		files = append(files, heic)
+	}
+	for _, name := range files {
+		t.Run(filepath.Base(name), func(t *testing.T) {
+			c := Default()
+			c.Mode = "custom"
+			c.Dir = t.TempDir()
+			b := batch{Config: c, Tools: tools(t), used: map[string]bool{}}
+			r := b.process(t.Context(), name)
+			if r.Err != nil {
+				t.Fatal(r.Err)
+			}
+			if filepath.Ext(name) == ".ico" {
+				if r.Width != 256 || r.Height != 256 {
+					t.Fatal(r)
+				}
+			} else if filepath.Ext(name) != ".heic" && (r.Width != 48 || r.Height != 32) {
+				t.Fatal(r)
+			}
+		})
+	}
+}
+func TestRejectAndCancel(t *testing.T) {
+	d := t.TempDir()
+	c := Default()
+	c.Mode = "custom"
+	c.Dir = d
+	b := batch{Config: c, Tools: tools(t), used: map[string]bool{}}
+	input := filepath.Join(t.TempDir(), "bad.png")
+	os.WriteFile(input, []byte("not a png"), 0600)
+	if r := b.process(t.Context(), input); r.Err == nil {
+		t.Fatal("accepted malformed input")
+	}
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	if _, e := b.run(ctx, d, "magick", "-version"); !errors.Is(e, context.Canceled) {
+		t.Fatal(e)
+	}
+	if files, _ := os.ReadDir(d); len(files) > 0 {
+		t.Fatal(files)
+	}
+}
+
+func TestWebsiteWebP(t *testing.T) {
+	d := t.TempDir()
+	source := filepath.Join(d, "header.png")
+	data, err := os.ReadFile("testdata/alpha.png")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = os.WriteFile(source, data, 0600); err != nil {
+		t.Fatal(err)
+	}
+	b := batch{Tools: tools(t), Config: Default(), used: map[string]bool{}}
+	r := b.process(t.Context(), source)
+	if r.Err != nil || !strings.EqualFold(r.Path, filepath.Join(key(d), "compressed", "header_ic.webp")) {
+		t.Fatalf("%+v", r)
+	}
+	check, err := b.run(t.Context(), filepath.Dir(r.Path), "magick", "identify", "+ping", "-format", "%[opaque]", filepath.Base(r.Path))
+	if err != nil || !strings.EqualFold(check, "false") {
+		t.Fatalf("alpha %q: %v", check, err)
+	}
+	after, err := os.ReadFile(source)
+	if err != nil || string(after) != string(data) {
+		t.Fatal("original changed")
+	}
+}
+func TestPolicyAndTimeout(t *testing.T) {
+	d := t.TempDir()
+	b := tools(t)
+	if _, e := b.run(t.Context(), d, "magick", "-size", "1x1", "xc:red", "test.png"); e == nil {
+		t.Fatal("policy not active")
+	}
+	ctx, cancel := context.WithTimeout(t.Context(), 0)
+	defer cancel()
+	if _, e := b.run(ctx, d, "magick", "-version"); !errors.Is(e, context.DeadlineExceeded) {
+		t.Fatal(e)
+	}
+	var out capped
+	out.Write(make([]byte, 16384))
+	if out.buf.Len() != 8192 {
+		t.Fatal("unbounded output")
 	}
 }

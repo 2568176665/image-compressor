@@ -3,7 +3,6 @@ package engine
 import (
 	"encoding/json"
 	"errors"
-	"io"
 	"log"
 	"os"
 	"path/filepath"
@@ -118,8 +117,6 @@ type rotator struct {
 	mu   sync.Mutex
 	path string
 }
-
-var _ io.Writer = (*rotator)(nil)
 
 func (r *rotator) Write(p []byte) (int, error) {
 	r.mu.Lock()
