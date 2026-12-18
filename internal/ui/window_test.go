@@ -126,6 +126,7 @@ func TestPortableBatch(t *testing.T) {
 		t.Fatal(err)
 	}
 	a.ready = true
+	a.mw.Show()
 	sendDrop(t, a.mw.Handle(), filepath.Join(dir, "透明.png"))
 	if a.stop == nil {
 		t.Fatal("主窗口未接收图片")
@@ -135,6 +136,12 @@ func TestPortableBatch(t *testing.T) {
 	check = func() {
 		if a.stop == nil {
 			if stage == -1 {
+				if size := a.mw.Size(); size.Width > 640 || size.Height > 410 {
+					t.Errorf("默认窗口过大 %v", size)
+				}
+				if a.table.Height() < 100 || a.resize.Width() < 90 || a.workers.Width() < 25 {
+					t.Errorf("紧凑布局空间不足，列表 %v，缩放 %v，并发 %v", a.table.Size(), a.resize.Size(), a.workers.Size())
+				}
 				if len(a.rows) != 1 || a.running {
 					t.Error("拖入图片后列表状态异常")
 				}

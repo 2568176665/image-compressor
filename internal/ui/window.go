@@ -65,47 +65,47 @@ type window struct {
 }
 
 func (a *window) create(c engine.Config) error {
-	line := HBox{MarginsZero: true, Spacing: 8}
+	line := HBox{MarginsZero: true, Spacing: 5}
 	spec := MainWindow{
 		Visible:  false,
-		AssignTo: &a.mw, Title: "图片压缩工具", Size: Size{Width: 900, Height: 610}, MinSize: Size{Width: 780, Height: 480},
-		Font:   Font{Family: "Microsoft YaHei UI", PointSize: 10},
-		Layout: VBox{Margins: Margins{Left: 16, Top: 14, Right: 16, Bottom: 14}, Spacing: 12},
+		AssignTo: &a.mw, Title: "图片压缩工具", Size: Size{Width: 620, Height: 390}, MinSize: Size{Width: 580, Height: 350},
+		Font:   Font{Family: "Microsoft YaHei UI", PointSize: 9},
+		Layout: VBox{Margins: Margins{Left: 8, Top: 8, Right: 8, Bottom: 8}, Spacing: 6},
 		Children: []Widget{
 			Composite{AssignTo: &a.actions, Layout: line, Children: []Widget{
 				PushButton{Text: "添加图片…", OnClicked: func() { a.choose(false) }},
 				PushButton{Text: "添加文件夹…", OnClicked: func() { a.choose(true) }},
-				Label{Text: "也可拖入图片或文件夹"}, HSpacer{},
+				Label{Text: "可拖入图片或文件夹"}, HSpacer{},
 				PushButton{Text: "移除选中", OnClicked: a.remove},
 				PushButton{Text: "清空", OnClicked: func() { a.rows = nil; a.reset() }},
 			}},
 			TableView{AssignTo: &a.table, Model: &a.model, MultiSelection: true, LastColumnStretched: true, NotSortableByHeaderClick: true, StretchFactor: 1,
-				Columns:         []TableViewColumn{{Title: "图片", Width: 190}, {Title: "原大小", Width: 95, Alignment: AlignFar}, {Title: "压缩结果", Width: 240}, {Title: "文件路径", Width: 260}},
+				Columns:         []TableViewColumn{{Title: "图片", Width: 150}, {Title: "原大小", Width: 75, Alignment: AlignFar}, {Title: "压缩结果", Width: 165}, {Title: "文件路径", Width: 120}},
 				OnItemActivated: a.details},
-			Composite{AssignTo: &a.settings, Layout: VBox{MarginsZero: true, Spacing: 10}, Children: []Widget{
+			Composite{AssignTo: &a.settings, Layout: VBox{MarginsZero: true, Spacing: 5}, Children: []Widget{
 				Composite{Layout: line, Children: []Widget{
-					Label{Text: "保存到"}, ComboBox{AssignTo: &a.mode, Model: []string{"原图旁的 compressed 文件夹", "原图所在文件夹", "自定义文件夹"}, MinSize: Size{Width: 224}},
+					Label{Text: "保存到"}, ComboBox{AssignTo: &a.mode, Model: []string{"原图旁的 compressed 文件夹", "原图所在文件夹", "自定义文件夹"}, MinSize: Size{Width: 190}, MaxSize: Size{Width: 210}},
 					LineEdit{AssignTo: &a.custom, Text: c.Dir, StretchFactor: 1, CueBanner: "选择自定义文件夹后可填写"},
-					PushButton{AssignTo: &a.browse, Text: "浏览…", OnClicked: a.pickOutput},
+					PushButton{AssignTo: &a.browse, Text: "浏览…", MaxSize: Size{Width: 76}, OnClicked: a.pickOutput},
 				}},
 				Composite{Layout: line, Children: []Widget{
-					Label{Text: "输出格式"}, ComboBox{AssignTo: &a.format, Model: []string{"WebP", "JPG", "PNG", "AVIF"}, MinSize: Size{Width: 90}},
-					Label{Text: "目标上限"}, LineEdit{AssignTo: &a.target, Text: c.KB, MaxSize: Size{Width: 90}}, Label{Text: "KB"},
-					Label{Text: "缩放"}, LineEdit{AssignTo: &a.resize, Text: c.Resize, StretchFactor: 1, CueBanner: "留空保持原尺寸，如 50% 或 1920x"},
-					Label{Text: "并发数"}, LineEdit{AssignTo: &a.workers, Text: c.Workers, MaxSize: Size{Width: 50}},
+					Label{Text: "格式"}, ComboBox{AssignTo: &a.format, Model: []string{"WebP", "JPG", "PNG", "AVIF"}, MinSize: Size{Width: 74}},
+					Label{Text: "上限"}, LineEdit{AssignTo: &a.target, Text: c.KB, MaxSize: Size{Width: 62}}, Label{Text: "KB"},
+					Label{Text: "缩放"}, LineEdit{AssignTo: &a.resize, Text: c.Resize, StretchFactor: 1, CueBanner: "原尺寸 / 50% / 1920x"},
+					Label{Text: "并发"}, LineEdit{AssignTo: &a.workers, Text: c.Workers, MaxSize: Size{Width: 38}},
 				}},
 				Composite{Layout: line, Children: []Widget{
 					CheckBox{AssignTo: &a.shrink, Text: "超出目标时允许缩小尺寸", Checked: c.Downscale},
 					CheckBox{AssignTo: &a.overwrite, Text: "覆盖已有输出文件", Checked: c.Overwrite},
-					HSpacer{}, Label{Text: "动画和多页图片仅输出一张静态图"},
+					HSpacer{}, Label{Text: "动画和多页图仅导出静态单图"},
 				}},
 			}},
-			ProgressBar{AssignTo: &a.progress, MaxValue: 100},
+			ProgressBar{AssignTo: &a.progress, MaxValue: 100, MaxSize: Size{Height: 8}},
 			Composite{Layout: line, Children: []Widget{
-				Label{AssignTo: &a.status, Text: "正在检查压缩组件…", EllipsisMode: EllipsisEnd, StretchFactor: 1, NoPrefix: true},
-				PushButton{AssignTo: &a.open, Text: "打开输出目录", Enabled: false, OnClicked: a.openFolder},
-				PushButton{AssignTo: &a.cancel, Text: "取消", Enabled: false, OnClicked: a.abort},
-				PushButton{AssignTo: &a.start, Text: "开始压缩", Enabled: false, MinSize: Size{Width: 115, Height: 34}, OnClicked: a.compress},
+				Label{AssignTo: &a.status, Text: "正在检查压缩组件…", EllipsisMode: EllipsisEnd, MinSize: Size{Width: 240}, NoPrefix: true}, HSpacer{},
+				PushButton{AssignTo: &a.open, Text: "打开输出目录", MaxSize: Size{Width: 106}, Enabled: false, OnClicked: a.openFolder},
+				PushButton{AssignTo: &a.cancel, Text: "取消", MaxSize: Size{Width: 76}, Enabled: false, OnClicked: a.abort},
+				PushButton{AssignTo: &a.start, Text: "开始压缩", Enabled: false, MinSize: Size{Width: 88, Height: 27}, MaxSize: Size{Width: 96}, OnClicked: a.compress},
 			}},
 		}}
 	if err := spec.Create(); err != nil {
@@ -398,7 +398,7 @@ func (a *window) compress() {
 				a.PublishRowsReset()
 				a.status.SetText("已取消，已完成的图片已保留")
 			} else {
-				a.status.SetText(fmt.Sprintf("完成 %d 张，跳过 %d 张，失败 %d 张。双击查看详情", done-failed-skipped, skipped, failed))
+				a.status.SetText(fmt.Sprintf("完成 %d，跳过 %d，失败 %d。双击看详情", done-failed-skipped, skipped, failed))
 			}
 		})
 	}()
