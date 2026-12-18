@@ -10,6 +10,7 @@ from build import (
     clean,
     collect_garbage_paths,
     read_icon_image_blobs,
+    validate_admin_manifest,
     validate_build_output,
     validate_embedded_icon,
 )
@@ -80,6 +81,41 @@ def _icon_payload() -> bytes:
     return b"".join(read_icon_image_blobs(ICON_FILE))
 
 
+def _exe_payload() -> bytes:
+    return b"stub" + _icon_payload() + b'<requestedExecutionLevel level="requireAdministrator"/>'
+
+
+def test_validate_admin_manifest_accepts_elevated_exe(tmp_path: Path) -> None:
+    executable = tmp_path / "image_compressor.exe"
+    executable.write_bytes(_exe_payload())
+
+    validate_admin_manifest(executable)
+
+
+def test_validate_admin_manifest_rejects_invoker_only_exe(tmp_path: Path) -> None:
+    executable = tmp_path / "image_compressor.exe"
+    executable.write_bytes(b'<requestedExecutionLevel level="asInvoker"/>')
+
+    with pytest.raises(RuntimeError, match="未声明管理员权限清单"):
+        validate_admin_manifest(executable)
+
+
+def test_build_requests_admin_elevation(tmp_path: Path, monkeypatch) -> None:
+    import build
+
+    captured: dict[str, list[str]] = {}
+
+    def fake_run(cmd, **_kwargs):
+        captured["cmd"] = cmd
+
+    monkeypatch.setattr(build.subprocess, "run", fake_run)
+    monkeypatch.setattr(build, "validate_build_output", lambda *_args, **_kwargs: None)
+
+    build.build(tmp_path, onedir=True)
+
+    assert "--uac-admin" in captured["cmd"]
+
+
 def test_read_icon_image_blobs_parses_every_size() -> None:
     blobs = read_icon_image_blobs(ICON_FILE)
 
@@ -132,14 +168,23 @@ def test_stage_portable_codecs_copies_whole_resource_dir(tmp_path: Path) -> None
 def test_validate_onefile_output_accepts_external_codec_dir(tmp_path: Path) -> None:
     _stage_codecs(tmp_path)
     output = tmp_path / "image_compressor.exe"
-    output.write_bytes(b"stub" + _icon_payload())
+    output.write_bytes(_exe_payload())
 
     validate_build_output(output, onedir=False)
 
 
-def test_validate_onefile_output_rejects_missing_external_codec_dir(tmp_path: Path) -> None:
+def test_validate_onefile_output_rejects_missing_admin_manifest(tmp_path: Path) -> None:
+    _stage_codecs(tmp_path)
     output = tmp_path / "image_compressor.exe"
     output.write_bytes(b"stub" + _icon_payload())
+
+    with pytest.raises(RuntimeError, match="未声明管理员权限清单"):
+        validate_build_output(output, onedir=False)
+
+
+def test_validate_onefile_output_rejects_missing_external_codec_dir(tmp_path: Path) -> None:
+    output = tmp_path / "image_compressor.exe"
+    output.write_bytes(_exe_payload())
 
     with pytest.raises(FileNotFoundError, match="外置编码器目录缺失"):
         validate_build_output(output, onedir=False)
@@ -148,7 +193,7 @@ def test_validate_onefile_output_rejects_missing_external_codec_dir(tmp_path: Pa
 def test_validate_onefile_output_rejects_bundled_codec_payload(tmp_path: Path) -> None:
     _stage_codecs(tmp_path)
     output = tmp_path / "image_compressor.exe"
-    output.write_bytes(b"cjpegli.exe" + _icon_payload())
+    output.write_bytes(b"cjpegli.exe" + _exe_payload())
 
     with pytest.raises(RuntimeError, match="仍内置"):
         validate_build_output(output, onedir=False)
@@ -159,7 +204,7 @@ def test_validate_onefile_output_ignores_shared_dll_names(tmp_path: Path) -> Non
     # 只能以子进程入口 exe 作为"编码器是否被打进包"的判据。
     _stage_codecs(tmp_path)
     output = tmp_path / "image_compressor.exe"
-    output.write_bytes(b"zlib1.dll" + _icon_payload())
+    output.write_bytes(b"zlib1.dll" + _exe_payload())
 
     validate_build_output(output, onedir=False)
 

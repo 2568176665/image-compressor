@@ -177,6 +177,7 @@ def build(root: Path, onedir: bool) -> None:
         "--noconfirm",
         "--clean",
         "--windowed",
+        "--uac-admin",
         "--noupx",
         "--name",
         APP_NAME,
@@ -317,6 +318,12 @@ def read_icon_image_blobs(icon_path: Path = ICON_FILE) -> list[bytes]:
     return blobs
 
 
+def validate_admin_manifest(executable: Path) -> None:
+    """确认 exe 内嵌的 UAC 清单要求管理员权限，避免 --uac-admin 静默失效。"""
+    if b"requireAdministrator" not in executable.read_bytes():
+        raise RuntimeError(f"可执行文件未声明管理员权限清单: {executable}")
+
+
 def validate_embedded_icon(executable: Path, icon_path: Path = ICON_FILE) -> None:
     """确认 exe 内真正写入了 ICO 的每个图像块，避免 --icon 静默失效。"""
     blobs = read_icon_image_blobs(icon_path)
@@ -352,6 +359,7 @@ def validate_build_output(output_path: Path, onedir: bool) -> None:
         if not executable.exists():
             raise FileNotFoundError(f"Onedir executable missing: {executable}")
         validate_embedded_icon(executable)
+        validate_admin_manifest(executable)
         resource_candidates = [
             output_path / CODEC_PACKAGE_DIR,
             output_path / "_internal" / CODEC_PACKAGE_DIR,
@@ -367,6 +375,7 @@ def validate_build_output(output_path: Path, onedir: bool) -> None:
         raise RuntimeError(f"Unexpected build artifact: {output_path}")
     else:
         validate_embedded_icon(output_path)
+        validate_admin_manifest(output_path)
         codec_dir = output_path.parent / CODEC_PACKAGE_DIR
         if not (codec_dir / "manifest.json").is_file():
             raise FileNotFoundError(f"Onefile 外置编码器目录缺失: {codec_dir}（需与 exe 一同分发）")

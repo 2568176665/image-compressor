@@ -43,7 +43,9 @@ uv run build.py
 uv run build.py --onefile
 ```
 
-默认生成 onedir 包（启动最快）；`--onefile` 生成单文件 EXE。两种模式都会在打包前校验编码器资源清单，构建完成后再次校验产物：
+默认生成 onedir 包（启动最快）；`--onefile` 生成单文件 EXE。两种模式都会在打包前校验编码器资源清单，构建完成后再次校验产物（含图标与 UAC 清单）：
+
+- 两种模式的 exe 都内嵌 `requireAdministrator` 清单，双击启动时会弹出 UAC 提权请求。
 
 - **onedir**：编码器内置在 `dist/image_compressor/_internal/codecs/windows-x64/`。
 - **onefile**：编码器**不**打进 exe，而是复制到 `dist/codecs/windows-x64/`，必须与 `dist/image_compressor.exe` 一起分发。PyInstaller 的 onefile 每次启动都要把内置资源解压到临时目录，把约 20MB 编码器留在外面，等于每次冷启动少写 20MB、少扫几十个文件。运行时优先在 exe 同级目录找 `codecs/windows-x64/`，缺失会明确报错而不是静默降级。
