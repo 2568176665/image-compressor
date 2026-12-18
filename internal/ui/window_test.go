@@ -2,12 +2,16 @@ package ui
 
 import (
 	"crypto/sha256"
+	"encoding/binary"
+	"github.com/lxn/win"
 	"imagec/internal/engine"
 	"os"
 	"path/filepath"
 	"runtime"
 	"testing"
 	"time"
+	"unicode/utf16"
+	"unsafe"
 )
 
 func TestNativeControls(t *testing.T) {
@@ -22,6 +26,18 @@ func TestNativeControls(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer a.mw.Dispose()
+	for _, hwnd := range []win.HWND{a.mw.Handle(), a.table.Handle()} {
+		if win.GetWindowLong(hwnd, win.GWL_EXSTYLE)&win.WS_EX_ACCEPTFILES == 0 {
+			t.Fatal("窗口未注册文件拖放")
+		}
+		for _, msg := range []uint32{0x49, win.WM_DROPFILES} {
+			// lxn/win does not export the two DWORD fields of CHANGEFILTERSTRUCT.
+			status := [2]uint32{uint32(unsafe.Sizeof(win.CHANGEFILTERSTRUCT{})), 0}
+			if !win.ChangeWindowMessageFilterEx(hwnd, msg, win.MSGFLT_ALLOW, (*win.CHANGEFILTERSTRUCT)(unsafe.Pointer(&status))) || status[1] != win.MSGFLTINFO_ALREADYALLOWED_FORWND {
+				t.Errorf("拖放消息 %#x 未放行，状态 %d", msg, status[1])
+			}
+		}
+	}
 	if a.config() != c || a.start.Enabled() || a.custom.Enabled() {
 		t.Fatal(a.config())
 	}
@@ -50,6 +66,27 @@ func TestNativeControls(t *testing.T) {
 	if !a.start.Enabled() {
 		t.Fatal("unable to restart")
 	}
+}
+
+func sendDrop(t *testing.T, hwnd win.HWND, path string) {
+	t.Helper()
+	// DROPFILES header followed by a double-NUL-terminated UTF-16 file list.
+	names := utf16.Encode([]rune(path + "\x00\x00"))
+	size := 20 + 2*len(names)
+	h := win.GlobalAlloc(win.GMEM_MOVEABLE|win.GMEM_ZEROINIT, uintptr(size))
+	ptr := win.GlobalLock(h)
+	if ptr == nil {
+		win.GlobalFree(h)
+		t.Fatal("无法构造拖放数据")
+	}
+	data := unsafe.Slice((*byte)(ptr), size)
+	binary.LittleEndian.PutUint32(data, 20)
+	binary.LittleEndian.PutUint32(data[16:], 1)
+	for i, c := range names {
+		binary.LittleEndian.PutUint16(data[20+2*i:], c)
+	}
+	win.GlobalUnlock(h)
+	win.SendMessage(hwnd, win.WM_DROPFILES, uintptr(h), 0)
 }
 
 func TestPortableBatch(t *testing.T) {
@@ -89,11 +126,23 @@ func TestPortableBatch(t *testing.T) {
 		t.Fatal(err)
 	}
 	a.ready = true
-	a.add([]string{dir})
-	stage := 0
+	sendDrop(t, a.mw.Handle(), filepath.Join(dir, "透明.png"))
+	if a.stop == nil {
+		t.Fatal("主窗口未接收图片")
+	}
+	stage := -1
 	var check func()
 	check = func() {
 		if a.stop == nil {
+			if stage == -1 {
+				if len(a.rows) != 1 || a.running {
+					t.Error("拖入图片后列表状态异常")
+				}
+				sendDrop(t, a.table.Handle(), dir)
+				stage = 0
+				time.AfterFunc(30*time.Millisecond, func() { a.mw.Synchronize(check) })
+				return
+			}
 			if !a.start.Enabled() || len(a.rows) != len(inputs) {
 				t.Error("输入列表或开始按钮状态异常", len(a.rows))
 				a.mw.Close()

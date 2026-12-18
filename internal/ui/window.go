@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"github.com/lxn/walk"
 	. "github.com/lxn/walk/declarative"
+	"github.com/lxn/win"
 	"imagec/internal/engine"
 	"log"
 	"os"
@@ -68,9 +69,8 @@ func (a *window) create(c engine.Config) error {
 	spec := MainWindow{
 		Visible:  false,
 		AssignTo: &a.mw, Title: "图片压缩工具", Size: Size{Width: 900, Height: 610}, MinSize: Size{Width: 780, Height: 480},
-		Font:        Font{Family: "Microsoft YaHei UI", PointSize: 10},
-		Layout:      VBox{Margins: Margins{Left: 16, Top: 14, Right: 16, Bottom: 14}, Spacing: 12},
-		OnDropFiles: a.add,
+		Font:   Font{Family: "Microsoft YaHei UI", PointSize: 10},
+		Layout: VBox{Margins: Margins{Left: 16, Top: 14, Right: 16, Bottom: 14}, Spacing: 12},
 		Children: []Widget{
 			Composite{AssignTo: &a.actions, Layout: line, Children: []Widget{
 				PushButton{Text: "添加图片…", OnClicked: func() { a.choose(false) }},
@@ -110,6 +110,17 @@ func (a *window) create(c engine.Config) error {
 		}}
 	if err := spec.Create(); err != nil {
 		return err
+	}
+	a.mw.DropFiles().Attach(a.add)
+	a.table.DropFiles().Attach(a.add)
+	// Explorer transfers the HDROP via WM_COPYGLOBALDATA before WM_DROPFILES.
+	const wmCopyGlobalData = 0x0049
+	for _, hwnd := range []win.HWND{a.mw.Handle(), a.table.Handle()} {
+		for _, msg := range []uint32{wmCopyGlobalData, win.WM_DROPFILES} {
+			if !win.ChangeWindowMessageFilterEx(hwnd, msg, win.MSGFLT_ALLOW, nil) {
+				log.Printf("无法允许跨权限文件拖放消息 %#x，窗口 %d", msg, hwnd)
+			}
+		}
 	}
 	if icon, err := walk.NewIconFromResourceId(1); err == nil {
 		a.mw.SetIcon(icon)
