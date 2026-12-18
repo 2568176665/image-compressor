@@ -1,6 +1,6 @@
 # ImageC 开发约定
 
-ImageC 仅面向 Windows 10/11 x64，使用 Go 与 Walk。保持普通用户权限、Common Controls v6、System DPI 和无控制台窗口。
+ImageC 仅面向 Windows 10/11 x64，使用 Go 与 Walk。发布版 EXE 清单必须声明 `requireAdministrator`、Common Controls v6 和 System DPI，保持无控制台窗口。
 
 - `cmd/imagec` 在锁定的系统线程初始化应用。界面放在 `internal/ui`，后台任务通过 `Synchronize` 回到 UI 线程，禁止直接在界面层调用编码器。
 - `internal/engine` 负责配置、输入展开、批处理、图像转换、子进程与输出保护。文件对话框、目录扫描、拖放共用输入格式表。

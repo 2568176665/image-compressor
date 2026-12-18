@@ -1,6 +1,6 @@
 # ImageC 图片压缩工具
 
-适用于 Windows 10 / 11 x64。批量将网站图片压缩为 WebP、JPG、PNG 或 AVIF，离线处理，无需管理员权限。
+适用于 Windows 10 / 11 x64。批量将网站图片离线压缩为 WebP、JPG、PNG 或 AVIF。双击启动时程序会请求管理员权限，出现 Windows 用户账户控制提示时选择“是”。
 
 ## 启动
 
@@ -10,7 +10,7 @@
 
 ## 压缩网站图片
 
-1. 拖入图片或文件夹，也可以点击“添加图片”多选。文件夹仅扫描当前层。
+1. 点击“添加图片”多选，或点击“添加文件夹”扫描当前层。管理员窗口可能无法接收普通资源管理器拖入的文件，此时请使用这两个按钮。
 2. 默认输出 WebP，目标上限为 100 KB（102400 字节）。缩放留空时保留原尺寸。可填写 `50%`、`1920x`、`x1080` 或 `1920x1080`。宽高框等比缩小，不放大。
 3. 点击“开始压缩”。完成后选中一行点击“打开输出目录”，双击行可查看完整路径或失败原因。
 
@@ -26,4 +26,4 @@
 
 在 Windows x64 上安装 Go 1.26 或更新版本。首次获取依赖需要网络。使用 `go run ./tools/build` 生成 Windows 资源、校验随包组件并创建便携目录。版本号来自 `VERSION`。
 
-定向测试示例为 `go test ./internal/engine -run TestWebsiteWebP`。原生控件和 PE 资源测试需要在对应测试包目录生成临时资源，例如 `go tool go-winres make --arch amd64 --out internal/ui/rsrc` 后执行 `go test ./internal/ui -run TestNativeControls`。
+定向测试示例为 `go test ./internal/engine -run TestWebsiteWebP`。构建后使用 `go test ./tools/build -run TestPackagingResources -count=1` 校验发布版 EXE 的权限、DPI、图标和版本资源。原生控件测试共享应用清单，需要在管理员终端执行 `go test ./internal/ui -run TestNativeControls`。

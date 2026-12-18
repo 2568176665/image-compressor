@@ -7,14 +7,11 @@ import (
 )
 
 func TestPackagingResources(t *testing.T) {
-	if _, err := os.Stat("rsrc_windows_amd64.syso"); err != nil {
-		t.Skip("需要测试用 Windows 资源")
+	exe := filepath.Join("..", "..", "dist", "image_compressor", "image_compressor.exe")
+	if _, err := os.Stat(exe); os.IsNotExist(err) {
+		t.Skip("请先生成发布版 EXE")
 	}
-	exe, err := os.Executable()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err = resources(exe); err != nil {
+	if err := resources(exe); err != nil {
 		t.Fatal(err)
 	}
 }

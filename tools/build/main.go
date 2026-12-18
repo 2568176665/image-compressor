@@ -35,7 +35,7 @@ func resources(path string) error {
 		return err
 	}
 	manifest := string(rs.Get(winres.RT_MANIFEST, winres.ID(1), 0x409))
-	for _, s := range []string{"asInvoker", "Microsoft.Windows.Common-Controls", ">system</dpiAwareness>"} {
+	for _, s := range []string{`<requestedExecutionLevel level="requireAdministrator"`, "Microsoft.Windows.Common-Controls", ">system</dpiAwareness>"} {
 		if !strings.Contains(manifest, s) {
 			return fmt.Errorf("清单缺少 %s", s)
 		}
