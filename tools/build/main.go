@@ -87,7 +87,8 @@ func build() error {
 	if err = prepare(root, stage); err != nil {
 		return err
 	}
-	if err = run("tool", "go-winres", "make", "--arch", "amd64", "--out", "cmd/imagec/rsrc", "--file-version", version, "--product-version", version); err != nil {
+	// Keep one resource section shared by the application and native control tests.
+	if err = run("tool", "go-winres", "make", "--arch", "amd64", "--out", "internal/ui/rsrc", "--file-version", version, "--product-version", version); err != nil {
 		return err
 	}
 	const name = "image_compressor.exe"
