@@ -345,7 +345,7 @@ func (a *window) compress() {
 	a.progress.SetRange(0, len(paths))
 	a.progress.SetValue(0)
 	a.status.SetText("正在压缩…")
-	done, failed := 0, 0
+	done, failed, skipped := 0, 0, 0
 	go func() {
 		a.tools.Run(ctx, c, paths, func(result engine.Result) {
 			a.mw.Synchronize(func() {
@@ -354,6 +354,9 @@ func (a *window) compress() {
 				if result.Err != nil {
 					if ctx.Err() != nil {
 						r.status = "已取消"
+					} else if result.Err == engine.ErrWouldGrow {
+						skipped++
+						r.status = "已跳过，结果比原图大"
 					} else {
 						failed++
 						r.status = "失败，双击查看原因"
@@ -384,7 +387,7 @@ func (a *window) compress() {
 				a.PublishRowsReset()
 				a.status.SetText("已取消，已完成的图片已保留")
 			} else {
-				a.status.SetText(fmt.Sprintf("完成 %d 张，失败 %d 张。双击查看详情", done-failed, failed))
+				a.status.SetText(fmt.Sprintf("完成 %d 张，跳过 %d 张，失败 %d 张。双击查看详情", done-failed-skipped, skipped, failed))
 			}
 		})
 	}()

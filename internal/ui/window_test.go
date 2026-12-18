@@ -118,10 +118,11 @@ func TestPortableBatch(t *testing.T) {
 						t.Error("原图发生变化", r.path)
 					}
 					info, err := os.Stat(r.output)
-					if err != nil || info.Size() > 102400 || filepath.Ext(r.output) != ".webp" {
+					if err != nil || info.Size() > min(102400, int64(len(data))) || filepath.Ext(r.output) != ".webp" {
 						t.Error(r, err)
+					} else {
+						t.Logf("%s: %d -> %d bytes", filepath.Base(r.path), len(data), info.Size())
 					}
-					t.Log(filepath.Base(r.path), r.size, r.status)
 				}
 				a.mw.Close()
 				return

@@ -19,6 +19,7 @@ import (
 var geometry = regexp.MustCompile(`^(\d*)\s*x\s*(\d*)$`)
 var percent = regexp.MustCompile(`^(\d+(?:\.\d+)?)\s*%$`)
 var oversized = errors.New("仍超过目标大小，请提高目标 KB 或允许缩小尺寸")
+var ErrWouldGrow = errors.New("压缩后仍比原图大，未保存输出")
 
 func scaled(n int, factor float64) int { return max(1, int(math.RoundToEven(float64(n)*factor))) }
 func resize(w, h int, value string) (int, int, error) {
@@ -190,7 +191,7 @@ func (b *batch) process(ctx context.Context, input string) (r Result) {
 		return
 	}
 	kb, _ := strconv.ParseInt(b.KB, 10, 64)
-	target := kb * 1024
+	target := min(kb*1024, info.Size())
 	candidate := "candidate." + b.Format
 	for _, dim := range plans(w, h, target, info.Size(), b.Downscale) {
 		if r.Err = ctx.Err(); r.Err != nil {
@@ -233,6 +234,9 @@ func (b *batch) process(ctx context.Context, input string) (r Result) {
 		r.Size = stat.Size()
 		r.Path, r.Err = b.publish(ctx, input, src)
 		return
+	}
+	if errors.Is(r.Err, oversized) && target == info.Size() {
+		r.Err = ErrWouldGrow
 	}
 	return
 }

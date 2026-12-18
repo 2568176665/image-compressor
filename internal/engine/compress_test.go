@@ -35,8 +35,13 @@ func TestReference(t *testing.T) {
 				if name == "rotate.jpg" {
 					w, h = h, w
 				}
-				r := (&batch{Config: c, Tools: tools(t), used: map[string]bool{}}).process(t.Context(), filepath.Join("testdata", name))
-				if r.Err != nil || r.Size > 102400 || r.Width != w || r.Height != h {
+				input := filepath.Join("testdata", name)
+				info, err := os.Stat(input)
+				if err != nil {
+					t.Fatal(err)
+				}
+				r := (&batch{Config: c, Tools: tools(t), used: map[string]bool{}}).process(t.Context(), input)
+				if r.Err != nil || r.Size > min(102400, info.Size()) || r.Width != w || r.Height != h {
 					t.Errorf("%+v", r)
 				}
 				if r.Size*100 > sizes[i]*105 {
@@ -44,6 +49,22 @@ func TestReference(t *testing.T) {
 				}
 			})
 		}
+	}
+}
+func TestSkipLargerOutput(t *testing.T) {
+	c := Default()
+	c.Mode, c.Dir, c.Format, c.Overwrite = "custom", t.TempDir(), "jpg", true
+	dst := filepath.Join(c.Dir, "sample.jpg")
+	if err := os.WriteFile(dst, []byte("keep"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	b := batch{Config: c, Tools: tools(t), used: map[string]bool{}}
+	r := b.process(t.Context(), "testdata/sample.gif")
+	if r.Err != ErrWouldGrow || r.Path != "" || r.Size != 0 {
+		t.Fatal(r)
+	}
+	if data, err := os.ReadFile(dst); err != nil || string(data) != "keep" {
+		t.Fatal("已有文件被改写", err)
 	}
 }
 func TestWebPLimits(t *testing.T) {
