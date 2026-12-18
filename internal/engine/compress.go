@@ -105,13 +105,33 @@ func iconIndex(file string) (int, error) {
 	return idx, nil
 }
 
+func workDir() (string, error) {
+	dir, err := os.MkdirTemp("", "imagec-*")
+	if err == nil {
+		return dir, nil
+	}
+	root := userDataDir()
+	if root == "" {
+		return "", err
+	}
+	cache := filepath.Join(root, "Temp")
+	if e := os.MkdirAll(cache, 0700); e != nil {
+		return "", errors.Join(err, e)
+	}
+	dir, e := os.MkdirTemp(cache, "imagec-*")
+	if e != nil {
+		return "", errors.Join(err, e)
+	}
+	return dir, nil
+}
+
 func (b *batch) process(ctx context.Context, input string) (r Result) {
 	if r.Err = b.Validate(); r.Err != nil {
 		return
 	}
-	temp, e := os.MkdirTemp("", "imagec-*")
+	temp, e := workDir()
 	if e != nil {
-		r.Err = e
+		r.Err = fmt.Errorf("无法创建临时目录：%w", e)
 		return
 	}
 	defer os.RemoveAll(temp)

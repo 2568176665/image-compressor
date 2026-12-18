@@ -52,7 +52,34 @@ func Load(paths ...string) Config {
 	}
 	return Default()
 }
+func userDataDir() string {
+	root, err := os.UserCacheDir()
+	if err != nil || !filepath.IsAbs(root) {
+		return ""
+	}
+	return filepath.Join(root, "ImageC")
+}
+
 func (c Config) Save(dir string) error {
+	err := c.saveIn(dir)
+	if err == nil {
+		return nil
+	}
+	// A writable directory may still contain a locked or read-only config.
+	fallback := userDataDir()
+	if fallback == "" || strings.EqualFold(dir, fallback) {
+		return err
+	}
+	if e := os.MkdirAll(fallback, 0700); e != nil {
+		return errors.Join(err, e)
+	}
+	if e := c.saveIn(fallback); e != nil {
+		return errors.Join(err, e)
+	}
+	return nil
+}
+
+func (c Config) saveIn(dir string) error {
 	b, e := json.MarshalIndent(c, "", "  ")
 	if e != nil {
 		return e
@@ -93,11 +120,15 @@ func (c Config) Validate() error {
 	return e
 }
 func InitData(program string) (string, error) {
-	root := os.Getenv("LOCALAPPDATA")
-	if root == "" {
-		root, _ = os.UserCacheDir()
+	fallback := userDataDir()
+	dirs := []string{program}
+	if fallback != "" {
+		dirs = append(dirs, fallback)
+		if info, err := os.Stat(filepath.Join(fallback, "config.json")); err == nil && info.Mode().IsRegular() {
+			dirs[0], dirs[1] = fallback, program
+		}
 	}
-	for _, dir := range []string{program, filepath.Join(root, "ImageC")} {
+	for _, dir := range dirs {
 		if os.MkdirAll(dir, 0755) != nil {
 			continue
 		}
