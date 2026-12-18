@@ -1,0 +1,12 @@
+{
+  "platform": "windows-x64",
+  "versions": {
+    "magick.exe": "7.1.2-38"
+  },
+  "files": {
+    "LICENSE.txt": "131447ad0099069beaa32acf1700716eea294a5bdf936d8211d7026b1849e5d4",
+    "magick.exe": "555afeff63894b31d38c794f28952416f02feccdc4b897d911a7f590f7410608",
+    "NOTICE.txt": "f6c30b5dc07867115460b7ad20af858361912b4749e8dc0a22fc5949e6671c90",
+    "policy.xml": "619ef4dcb6ecd1480aa8503cb37077479d12fca42b4dc3a6d3841dad9f56b067"
+  }
+}
